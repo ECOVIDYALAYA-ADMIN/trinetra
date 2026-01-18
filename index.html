@@ -1,0 +1,450 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Trinetra — School Environmental Monitor (SPA)</title>
+
+  <!-- UX4G CDN (design system) -->
+  <link rel="stylesheet" href="https://cdn.ux4g.gov.in/ux4g.min.css">
+  <script defer src="https://cdn.ux4g.gov.in/ux4g.min.js"></script>
+
+  <style>
+    :root{--bg:#f7f8fb;--card:#fff;--muted:#6b7280;--accent:#0f62fe}
+    *{box-sizing:border-box}
+    body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans","Helvetica Neue";margin:0;background:var(--bg);color:#0b1220}
+    header.nav{background:linear-gradient(90deg,#0f1724,#05273a);color:#fff;padding:.6rem 1rem;display:flex;align-items:center;gap:1rem}
+    .brand{font-weight:700;font-size:1.05rem}
+    .navlinks{margin-left:auto;display:flex;gap:.5rem}
+    .navlinks button{background:transparent;border:0;color:rgba(255,255,255,.9);padding:.4rem .6rem;border-radius:8px;cursor:pointer}
+    .navlinks button.active{background:rgba(255,255,255,.08)}
+    main.container{padding:1rem;max-width:1100px;margin:1rem auto}
+    .card{background:var(--card);border-radius:12px;box-shadow:0 6px 18px rgba(12,20,32,.06);padding:1rem;margin-bottom:1rem}
+    .grid-2{display:grid;grid-template-columns:1fr;gap:1rem}
+    @media(min-width:900px){.grid-2{grid-template-columns:1fr 360px}}
+    .gauge{font-size:2.2rem;font-weight:700}
+    .muted{color:var(--muted)}
+    .small{font-size:.9rem}
+    table{width:100%;border-collapse:collapse}
+    table td,table th{padding:.45rem;border-bottom:1px solid #eef2f7}
+    .pill{display:inline-block;padding:.25rem .5rem;border-radius:999px;background:#eef2f7;font-size:.85rem}
+    .controls{display:flex;gap:.5rem;flex-wrap:wrap}
+    .hidden{display:none}
+    .footer{font-size:.85rem;color:var(--muted);text-align:center;margin-top:1rem}
+    .tag-healthy{background:#ecfdf5;color:#065f46;padding:.25rem .5rem;border-radius:8px}
+    .tag-warning{background:#fff7ed;color:#92400e;padding:.25rem .5rem;border-radius:8px}
+    .tag-danger{background:#fff1f2;color:#9f1239;padding:.25rem .5rem;border-radius:8px}
+    .list{padding-left:1rem}
+    .input,textarea,select{padding:.5rem;border-radius:8px;border:1px solid #e5e7eb;width:100%;box-sizing:border-box}
+    .row{display:flex;gap:.6rem}
+    .col{flex:1}
+    .chart-placeholder{height:120px;border-radius:8px;background:linear-gradient(90deg,#fff,#f4fbff);display:flex;align-items:center;justify-content:center;color:#0b1220}
+    nav.breadcrumbs{font-size:.9rem;color:var(--muted);margin-bottom:.6rem}
+    .controls .ux-button{padding:.45rem .7rem}
+    footer.small{padding:1rem;text-align:center;color:var(--muted)}
+  </style>
+</head>
+<body>
+  <header class="nav">
+    <div class="brand">Trinetra</div>
+    <div class="muted small">School Environmental Monitor</div>
+    <nav class="navlinks" aria-label="Main navigation">
+      <button data-route="dashboard" class="active">Dashboard</button>
+      <button data-route="classroom">Classroom</button>
+      <button data-route="biodiversity">Biodiversity Log</button>
+      <button data-route="teacher">Teacher Console</button>
+      <button data-route="admin">Admin</button>
+    </nav>
+  </header>
+
+  <main class="container" id="app">
+    <!-- Dashboard -->
+    <section id="dashboard" class="card view">
+      <h2 style="margin:.2rem 0 .6rem">School Dashboard</h2>
+      <div class="grid-2">
+        <div>
+          <div class="card" style="margin:0 0 1rem 0">
+            <h3 style="margin:.2rem 0 .6rem">Classroom Live — 5A</h3>
+            <div style="display:flex;gap:1rem;align-items:center">
+              <div>
+                <div class="gauge" id="co2_gauge">-- ppm</div>
+                <div class="muted">CO₂</div>
+              </div>
+              <div style="flex:1">
+                <label class="muted small">PM2.5 (1 hr avg)</label>
+                <canvas id="pmChart" height="80" style="width:100%;background:linear-gradient(90deg,#fff,#f4fbff);border-radius:8px"></canvas>
+              </div>
+            </div>
+
+            <div style="margin-top:.8rem;display:flex;gap:.5rem;align-items:center;flex-wrap:wrap">
+              <button class="ux-button ux-button--primary" id="ventBtn">Ventilate (simulate)</button>
+              <button class="ux-button" id="explainBtn">Explain</button>
+              <div style="margin-left:auto" id="airTag"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h4 style="margin:.2rem 0 .6rem">Outdoor — Noise & Air</h4>
+            <div class="row">
+              <div class="col">
+                <label class="muted small">Noise (instant)</label>
+                <canvas id="noiseChart" height="80" style="width:100%;border-radius:8px;background:linear-gradient(90deg,#fff,#fff9f0)"></canvas>
+              </div>
+              <div class="col">
+                <label class="muted small">PM10</label>
+                <canvas id="pm10Chart" height="80" style="width:100%;border-radius:8px;background:linear-gradient(90deg,#fff,#f4fbff)"></canvas>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <aside class="card">
+          <h3 style="margin:.2rem 0 .6rem">Alerts</h3>
+          <ul id="alertsList" class="list">
+            <li>No alerts — all sensors nominal</li>
+          </ul>
+
+          <hr style="margin:.7rem 0;">
+
+          <div class="muted small">Last updated: <time id="updated">--</time></div>
+
+          <div style="margin-top:1rem">
+            <h4 style="margin:.2rem 0 .6rem">Quick Actions</h4>
+            <div class="controls">
+              <button class="ux-button" id="exportBtn">Export CSV</button>
+              <button class="ux-button" id="downloadReport">Download Report (mock)</button>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- Classroom view -->
+    <section id="classroom" class="card view hidden">
+      <nav class="breadcrumbs">Dashboard › Classroom</nav>
+      <h2 style="margin:.2rem 0 .6rem">Classroom Live View — 5A</h2>
+
+      <div class="card" style="margin:0 0 1rem 0">
+        <div style="display:flex;align-items:center;gap:1rem;flex-wrap:wrap">
+          <div style="min-width:160px">
+            <div class="gauge" id="co2_live">-- ppm</div>
+            <div class="muted">CO₂</div>
+          </div>
+
+          <div style="flex:1">
+            <label class="muted small">Live PM2.5</label>
+            <canvas id="livePM" height="80" style="width:100%;border-radius:8px;background:linear-gradient(90deg,#fff,#eef8ff)"></canvas>
+          </div>
+
+          <div style="width:220px">
+            <label class="muted small">Recommended action</label>
+            <div class="card" style="padding:.6rem">Open windows for 5 minutes. Take short break. Conduct breathing exercises.</div>
+          </div>
+        </div>
+
+        <div style="margin-top:.8rem;display:flex;gap:.5rem">
+          <button class="ux-button ux-button--primary" id="markResolved">Mark Resolved</button>
+          <button class="ux-button" id="startExperiment">Start Classroom Experiment</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin:.2rem 0 .6rem">Guided Experiment — CO₂ & Ventilation</h3>
+        <ol>
+          <li>Measure baseline for 10 minutes (start button).</li>
+          <li>Open windows for 5 minutes and observe change.</li>
+          <li>Record results and download CSV.</li>
+        </ol>
+        <div style="display:flex;gap:.5rem;margin-top:.6rem">
+          <button class="ux-button ux-button--primary" id="expStart">Start</button>
+          <button class="ux-button" id="expStop">Stop</button>
+          <button class="ux-button" id="expDownload">Download experiment CSV</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Biodiversity Log -->
+    <section id="biodiversity" class="card view hidden">
+      <nav class="breadcrumbs">Dashboard › Biodiversity Log</nav>
+      <h2 style="margin:.2rem 0 .6rem">Biodiversity Logbook</h2>
+
+      <div class="card" style="margin:0 0 1rem 0">
+        <form id="bioForm">
+          <div class="row">
+            <div class="col">
+              <label class="muted small">Species Name</label>
+              <input class="input" id="species" placeholder="e.g., Indian Pipit" required>
+            </div>
+            <div style="width:180px">
+              <label class="muted small">Type</label>
+              <select id="stype" class="input">
+                <option>Bird</option>
+                <option>Plant</option>
+                <option>Insect</option>
+                <option>Other</option>
+              </select>
+            </div>
+          </div>
+
+          <div style="margin-top:.6rem">
+            <label class="muted small">Notes / Location</label>
+            <textarea id="notes" rows="2" class="input" placeholder="Near the garden, on eucalyptus tree"></textarea>
+          </div>
+
+          <div style="display:flex;gap:.5rem;margin-top:.6rem;align-items:center">
+            <button class="ux-button ux-button--primary">Add Entry</button>
+            <div class="muted small">Tip: Use your phone to take a photo and paste image URL here (mock)</div>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <h3 style="margin:.2rem 0 .6rem">Logged Species</h3>
+        <table id="bioTable">
+          <thead>
+            <tr><th>Species</th><th>Type</th><th>Notes</th><th>Date</th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Teacher Console -->
+    <section id="teacher" class="card view hidden">
+      <nav class="breadcrumbs">Dashboard › Teacher Console</nav>
+      <h2 style="margin:.2rem 0 .6rem">Teacher Console</h2>
+
+      <div class="card">
+        <h3 style="margin:.2rem 0 .6rem">Classes & Assignments</h3>
+        <div style="display:flex;gap:.6rem;align-items:center;flex-wrap:wrap">
+          <select id="classSelect" class="input" style="max-width:240px">
+            <option>5A</option>
+            <option>5B</option>
+            <option>6A</option>
+          </select>
+          <button class="ux-button ux-button--primary" id="newAssign">New Assignment</button>
+          <button class="ux-button" id="viewSub">View Submissions</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin:.2rem 0 .6rem">Student Submissions (mock)</h3>
+        <table>
+          <thead><tr><th>Student</th><th>Assignment</th><th>Submitted</th><th>Grade</th></tr></thead>
+          <tbody id="submissionsBody">
+            <tr><td>Ria</td><td>CO₂ Report</td><td>Today 09:20</td><td><input class="input" style="width:120px" placeholder="Grade"></td></tr>
+            <tr><td>Aryan</td><td>Garden Log</td><td>Yesterday</td><td><input class="input" style="width:120px" placeholder="Grade"></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Admin -->
+    <section id="admin" class="card view hidden">
+      <nav class="breadcrumbs">Dashboard › Admin</nav>
+      <h2 style="margin:.2rem 0 .6rem">Admin / Device Management</h2>
+
+      <div class="card">
+        <h3 style="margin:.2rem 0 .6rem">Device Status</h3>
+        <table>
+          <thead><tr><th>Device</th><th>Type</th><th>Status</th><th>Battery</th></tr></thead>
+          <tbody id="deviceBody">
+            <tr><td>Node 5A</td><td>Indoor (CO₂+PM)</td><td><span class="tag-healthy">Online</span></td><td>89%</td></tr>
+            <tr><td>Outdoor Node</td><td>Air+Noise</td><td><span class="tag-warning">Intermittent</span></td><td>62%</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <h3 style="margin:.2rem 0 .6rem">Maintenance</h3>
+        <ul class="list">
+          <li>Next calibration: Indoor CO₂ — 2026-02-10</li>
+          <li>Replace PM sensor filter — 3 months</li>
+        </ul>
+      </div>
+    </section>
+
+    <footer class="footer">Trinetra demo • This is a local mock — connect to a real backend to power live data.</footer>
+  </main>
+
+  <script>
+    // Simple SPA routing + mock data simulation
+    const routes = ['dashboard','classroom','biodiversity','teacher','admin'];
+    const navBtns = document.querySelectorAll('.navlinks button');
+    navBtns.forEach(b => b.addEventListener('click', ()=>{navigate(b.dataset.route)}));
+
+    function navigate(route){
+      routes.forEach(r => document.getElementById(r).classList.add('hidden'));
+      document.getElementById(route).classList.remove('hidden');
+      navBtns.forEach(b=>b.classList.toggle('active', b.dataset.route===route));
+    }
+
+    // Mock telemetry timeseries (for charts) — small helper to draw basic line charts on canvas
+    function drawLine(canvas, values){
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width = canvas.offsetWidth;
+      const h = canvas.height = canvas.offsetHeight;
+      ctx.clearRect(0,0,w,h);
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#0f62fe';
+      ctx.beginPath();
+      const len = values.length;
+      values.forEach((v,i)=>{
+        const x = (i/(len-1))*(w-8)+4;
+        const maxv = Math.max(...values);
+        const minv = Math.min(...values);
+        const range = maxv - minv || 1;
+        const y = h - 6 - ((v-minv)/range)*(h-12);
+        if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+      });
+      ctx.stroke();
+      // fill
+      ctx.lineTo(w-4,h-6); ctx.lineTo(4,h-6); ctx.closePath();
+      ctx.fillStyle = 'rgba(15,98,254,0.06)'; ctx.fill();
+
+      // labels
+      ctx.fillStyle = '#0b1220'; ctx.font = '12px system-ui';
+      ctx.fillText(values[values.length-1].toFixed(0), 8, 16);
+    }
+
+    // generate mock data arrays
+    function randWalk(len, start, volatility){
+      const arr=[start]; for(let i=1;i<len;i++){ const prev=arr[i-1]; arr.push(Math.max(0, prev + (Math.random()-0.45)*volatility)); } return arr;
+    }
+
+    // initial render
+    const pmChart = document.getElementById('pmChart');
+    const noiseChart = document.getElementById('noiseChart');
+    const pm10Chart = document.getElementById('pm10Chart');
+    const livePM = document.getElementById('livePM');
+
+    let pmSeries = randWalk(20,12,4);
+    let noiseSeries = randWalk(20,48,8);
+    let pm10Series = randWalk(20,22,6);
+    let liveSeries = randWalk(30,12,3);
+
+    drawLine(pmChart, pmSeries);
+    drawLine(noiseChart, noiseSeries);
+    drawLine(pm10Chart, pm10Series);
+    drawLine(livePM, liveSeries);
+
+    // update textual values
+    function updateValues(){
+      const co2Val = Math.round(400 + (Math.random()*600));
+      document.getElementById('co2_gauge').innerText = co2Val + ' ppm';
+      document.getElementById('co2_live').innerText = co2Val + ' ppm';
+
+      // update tags
+      const airTag = document.getElementById('airTag');
+      if(co2Val < 800) airTag.innerHTML = '<span class="tag-healthy">Good</span>';
+      else if(co2Val < 1200) airTag.innerHTML = '<span class="tag-warning">Moderate</span>';
+      else airTag.innerHTML = '<span class="tag-danger">Poor</span>';
+
+      // alerts
+      const alerts = document.getElementById('alertsList');
+      alerts.innerHTML = '';
+      if(noiseSeries[noiseSeries.length-1] > 85) alerts.innerHTML += '<li>High noise — sports event</li>';
+      if(pmSeries[pmSeries.length-1] > 60) alerts.innerHTML += '<li>PM2.5 spike detected</li>';
+      if(alerts.children.length===0) alerts.innerHTML = '<li>No alerts — all sensors nominal</li>';
+
+      document.getElementById('updated').innerText = new Date().toLocaleString();
+    }
+
+    // realtime simulation tick
+    setInterval(()=>{
+      // shift series
+      pmSeries.shift(); pmSeries.push(Math.max(4, pmSeries[pmSeries.length-1] + (Math.random()-0.5)*6));
+      noiseSeries.shift(); noiseSeries.push(Math.max(30, noiseSeries[noiseSeries.length-1] + (Math.random()-0.5)*12));
+      pm10Series.shift(); pm10Series.push(Math.max(6, pm10Series[pm10Series.length-1] + (Math.random()-0.5)*8));
+      liveSeries.shift(); liveSeries.push(Math.max(4, liveSeries[liveSeries.length-1] + (Math.random()-0.5)*4));
+
+      drawLine(pmChart, pmSeries);
+      drawLine(noiseChart, noiseSeries);
+      drawLine(pm10Chart, pm10Series);
+      drawLine(livePM, liveSeries);
+      updateValues();
+    }, 3000);
+
+    // Buttons
+    document.getElementById('ventBtn').addEventListener('click', ()=>{
+      // simulate ventilation reducing CO2 and PM temporarily
+      for(let i=0;i<4;i++){ pmSeries[pmSeries.length-1 - i] = Math.max(4, pmSeries[pmSeries.length-1 - i] - 6 - Math.random()*6); }
+      drawLine(pmChart, pmSeries);
+      alert('Ventilation simulated: CO₂ & PM reduced (mock)');
+    });
+    document.getElementById('explainBtn').addEventListener('click', ()=>{
+      alert('CO₂ levels rise when many people are in a closed room. Open windows or take a break to ventilate the room.');
+    });
+
+    // export CSV (mock data)
+    document.getElementById('exportBtn').addEventListener('click', ()=>{
+      const rows = ['time,co2,pm25,noise,pm10'];
+      const now = Date.now();
+      for(let i=0;i<20;i++){
+        rows.push([new Date(now - (19-i)*60000).toISOString(),400 + Math.round(Math.random()*600), Math.round(pmSeries[i]), Math.round(noiseSeries[i]), Math.round(pm10Series[i])].join(','));
+      }
+      const blob = new Blob([rows.join('\n')], {type:'text/csv'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = 'trinetra_export.csv'; a.click(); URL.revokeObjectURL(url);
+    });
+
+    // simple experiment mock
+    let experiment = {running:false, data:[]};
+    document.getElementById('expStart').addEventListener('click', ()=>{
+      experiment.running = true; experiment.data = [];
+      alert('Experiment started — collecting mock CO₂ for 60s');
+      experiment.interval = setInterval(()=>{ experiment.data.push(400 + Math.round(Math.random()*600)); }, 1000);
+      setTimeout(()=>{ if(experiment.running) { clearInterval(experiment.interval); experiment.running=false; alert('Experiment auto-stopped after 60s (mock)'); } }, 60000);
+    });
+    document.getElementById('expStop').addEventListener('click', ()=>{ clearInterval(experiment.interval); experiment.running=false; alert('Experiment stopped'); });
+    document.getElementById('expDownload').addEventListener('click', ()=>{
+      if(experiment.data.length===0) return alert('No experiment data');
+      const rows = ['second,co2']; experiment.data.forEach((v,i)=>rows.push((i+1)+','+v));
+      const blob = new Blob([rows.join('\n')], {type:'text/csv'}); const url = URL.createObjectURL(blob);
+      const a=document.createElement('a'); a.href=url; a.download='experiment.csv'; a.click(); URL.revokeObjectURL(url);
+    });
+
+    // biodiversity form
+    document.getElementById('bioForm').addEventListener('submit', (e)=>{
+      e.preventDefault();
+      const species = document.getElementById('species').value.trim();
+      const type = document.getElementById('stype').value;
+      const notes = document.getElementById('notes').value.trim();
+      if(!species) return alert('Enter species name');
+      const tbody = document.querySelector('#bioTable tbody');
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td>${species}</td><td>${type}</td><td>${notes}</td><td>${new Date().toLocaleString()}</td>`;
+      tbody.prepend(tr);
+      e.target.reset();
+    });
+
+    // nav initial
+    navigate('dashboard');
+
+    // mark resolved
+    document.getElementById('markResolved').addEventListener('click', ()=>{ alert('Marked resolved (mock)'); });
+
+    // teacher console actions
+    document.getElementById('newAssign').addEventListener('click', ()=>{ const cls = document.getElementById('classSelect').value; alert('Create assignment for ' + cls + ' (mock)'); });
+    document.getElementById('viewSub').addEventListener('click', ()=>{ navigate('teacher'); alert('Viewing submissions (mock)'); });
+
+    // download report mock
+    document.getElementById('downloadReport').addEventListener('click', ()=>{
+      const blob = new Blob(['Trinetra Report\nMock data'], {type:'text/plain'}); const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href=url; a.download='trinetra_report.txt'; a.click(); URL.revokeObjectURL(url);
+    });
+
+    // device management (admin) - mock update
+    setInterval(()=>{
+      // randomize device battery
+      const deviceBody = document.getElementById('deviceBody');
+      deviceBody.rows[0].cells[3].innerText = Math.max(10, Math.min(100, parseInt(deviceBody.rows[0].cells[3].innerText) - 1));
+    }, 60000);
+
+    // small accessibility: keyboard nav between routes (1-5)
+    window.addEventListener('keydown', (e)=>{ if(!e.altKey && !e.ctrlKey && /[1-5]/.test(e.key)) { navigate(routes[parseInt(e.key)-1]); } });
+
+  </script>
+</body>
+</html>
